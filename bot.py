@@ -3,8 +3,9 @@ import asyncio
 
 import discord 
 from discord.ext import commands # import the commands extension from discord.py, which allows for the creation of command-based bots.
-from dotenv import load_dotenv # dotenv is a library that allows you to load environment variables from a .env file into your Python application. 
-                               #This is useful for keeping sensitive information, such as API keys and tokens, out of your source code.
+from dotenv import load_dotenv # dotenv is a library that allows you to load environment variables from a .env file into your Python application. This is useful for keeping sensitive information, such as API keys and tokens, out of your source code.
+from database.database import setup_database # Import the setup_database function from the database module to initialize the SQLite database.
+
 
 load_dotenv() # Load environment variables from the .env file
 TOKEN = os.getenv("TOKEN") 
@@ -28,8 +29,14 @@ bot = commands.Bot(
 
 async def main(): # Define the main function to load the cog and start the bot
     async with bot: # Use an asynchronous context manager to ensure proper cleanup of resources when the bot is stopped.
-        await bot.load_extension("cogs.events") # Load the events cog,(event listeners for the bot.)
-        await bot.load_extension("cogs.voice_tracker") # Load the voice_tracker cog,(tracking voice channel activity.)
+        await setup_database() # Initialize the database by calling the setup_database function, which creates the necessary tables if they do not exist.
+
+        # Load Cogs
+        for filename in os.listdir("./cogs"): # List all files in the "cogs" directory and iterate through them to load each cog (extension) into the bot.
+            if filename.endswith(".py") and not filename.startswith("__"): # Check if the file is a Python file (ends with .py) and does not start with "__" (to exclude special files like __init__.py). If both conditions are met, load the cog using bot.load_extension() and print a message indicating that the cog has been loaded.
+                await bot.load_extension(f"cogs.{filename[:-3]}") # Load the cog (extension) by specifying its module path. The filename[:-3] removes the ".py" extension from the filename to get the module name.
+                print(f"Loaded cog: {filename}")
+
         await bot.start(TOKEN)  # Start the bot using the provided token.
 
 asyncio.run(main())  # Run the main function to start the bot
