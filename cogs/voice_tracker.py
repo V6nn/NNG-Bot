@@ -34,7 +34,7 @@ class VoiceTracker(commands.Cog):
 
             duration = int(time.time() - joined_at) # Calculate the duration the user spent in the voice channel by subtracting the time they joined (joined_at) from the current time (datetime.now()).
 
-            await add_voice_time(member.id, duration) # Call the add_voice_time function to update the user's total voice time in the database.
+            await add_voice_time(member.guild.id, member.id, duration) # type: ignore # Call the add_voice_time function to update the user's total voice time in the database.
 
             print(f"{member} spent {format_duration(duration)} gooning") 
 

@@ -5,20 +5,10 @@ import discord
 from discord.ext import commands # import the commands extension from discord.py, which allows for the creation of command-based bots.
 from dotenv import load_dotenv # dotenv is a library that allows you to load environment variables from a .env file into your Python application. This is useful for keeping sensitive information, such as API keys and tokens, out of your source code.
 from database.database import setup_database # Import the setup_database function from the database module to initialize the SQLite database.
+from config import TOKEN, GUILD_ID, DEV_MODE
 
-load_dotenv() # Load environment variables from the .env file
-TOKEN = os.getenv("TOKEN") 
-guild_id = os.getenv("GUILD_ID")
 
-# Check if the TOKEN environment variable is set. If not, raise a RuntimeError.
-if TOKEN is None:
-    raise RuntimeError("TOKEN was not found in the .env file.")
-
-if guild_id is None:
-    raise RuntimeError("GUILD_ID was not found in the .env file.")
-
-GUILD_ID = int(guild_id)
-
+# DISCORD INTENTS
 # Create an instance of the bot with the specified intents
 intents = discord.Intents.default()
 
@@ -26,8 +16,14 @@ intents.members = True  # leaderboards
 intents.voice_states = True  # voice channel tracking
 intents.message_content = True  # message content tracking
 
+# BOT CLASS
 # Define a custom bot class that inherits from commands.Bot. This allows us to customize the bot's behavior and add additional functionality.
 class VoiceTrackerBot(commands.Bot):
+# TODO Implement graceful shutdown saving
+#     - Add shutdown() method to VoiceTracker cog
+#     - Save users currently in voice channels before bot closes
+#     - Calculate active session duration using join timestamps
+#     - Add saved time to voice_stats database 
 
     async def setup_hook(self):
         await setup_database() # Initialize the database by calling the setup_database function, which creates the necessary tables if they do not exist.
@@ -38,15 +34,23 @@ class VoiceTrackerBot(commands.Bot):
                 await self.load_extension(f"cogs.{filename[:-3]}") # Load the cog (extension) by specifying its module path. The filename[:-3] removes the ".py" extension from the filename to get the module name.
                 print(f"Loaded cog: {filename}")
 
+# TODO create leaderboards function cogs/leaderboard.py
+        # Quick switch system from dev mode(instant updates) to production mode (1 hour updates) updates in dc server cmds
+        if DEV_MODE:
+            guild = discord.Object(id=GUILD_ID)
+            synced = await self.tree.sync(guild=guild)
+            print(f"[DEV MODE] Synced {len(synced)} guild command(s).")
+        else:
+            synced = await self.tree.sync()
+            print(f"[PRODUCTION] Synced {len(synced)} guild command(s).")
 
-        # Sync slash commands
-        guild = discord.Object(id=GUILD_ID) # Create a discord.Object with the specified GUILD_ID. This object represents the guild (server) where the bot will sync its slash commands.
-        synced = await self.tree.sync(guild=guild) # Sync the bot's slash commands with Discord. This ensures that any new or updated slash commands are registered with Discord and available for users to use. The synced variable contains a list of the commands that were successfully synced, and we print the number of synced commands to the console.
-        print(f"Synced {len(synced)} guild slash command(s).")
-
+        for command in synced:
+            print(command.name)
+        
+# MAIN FUNCTIONS
 # Create an instance of the VoiceTrackerBot class with the specified command prefix and intents. The command prefix is set to '!', which means that commands will be invoked using this prefix (e.g., !command).
 bot = VoiceTrackerBot(
-    command_prefix='!', 
+    command_prefix='!',
     intents=intents
 )
 

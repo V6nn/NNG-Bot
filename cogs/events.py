@@ -1,4 +1,5 @@
 from discord.ext import commands # Import the commands extension from discord.py, which allows for the creation of command-based bots.
+from config import DEV_MODE
 
 class Events(commands.Cog):
     """Handles general bot events."""
@@ -11,6 +12,7 @@ class Events(commands.Cog):
         print("=" * 40)
         print(f"Logged in as {self.bot.user}")
         print(f"Bot ID: {self.bot.user.id}")
+        print(f"Mode: {'Development' if DEV_MODE else 'Production'}")
         print("=" * 40)
 
 async def setup(bot): # Install the cog into the bot. This function is called when the cog is loaded.
